@@ -170,6 +170,15 @@ fsrs.Scheduler schedulerFor(Json cert) {
   }
 }
 
+/// [s] with no learning steps: the answer moves a learning card straight to review (right + Sure, new cards only).
+fsrs.Scheduler withoutSteps(fsrs.Scheduler s) => fsrs.Scheduler(
+    parameters: s.parameters,
+    desiredRetention: s.desiredRetention,
+    maximumInterval: s.maximumInterval,
+    enableFuzzing: s.enableFuzzing,
+    learningSteps: const [],
+    relearningSteps: s.relearningSteps);
+
 DateTime _utc(int ms) => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
 
 fsrs.Card toFsrs(Json c) {
@@ -227,7 +236,7 @@ bool studyFirst(Json card) => isNew(card) && App.settings['expertise'] == 'new';
 /// [score] (0..1) is set for graded answers (short answers, problems): partial credit rates Hard.
 /// Course cards are scheduled for the assessment they're studied for (its date caps the intervals).
 Future<Json> recordAnswer(Json card,
-    {required Conf conf, required bool correct, required String source, int? durationMs, Object? answer, double? score, fsrs.Scheduler? scheduler, bool studyFirst = false, String? errorType, int? shownVer}) async {
+    {required Conf conf, required bool correct, required String source, int? durationMs, Object? answer, double? score, fsrs.Scheduler? scheduler, bool studyFirst = false, String? errorType, int? shownVer, bool skipSteps = false}) async {
   final now = DateTime.now().toUtc();
   final streak = (card['sure_streak'] as int?) ?? 0;
   final before = toFsrs(card);
@@ -238,6 +247,7 @@ Future<Json> recordAnswer(Json card,
   final wasNew = isNew(card);
   final misconception = conf == Conf.sure && (score == null ? !correct : score < .4);
   scheduler ??= card['course'] != null ? schedulerForDate((await assessmentForCard(card))?['date']) : schedulerFor(App.cert);
+  if (skipSteps) scheduler = withoutSteps(scheduler);
   final f = fromFsrs(scheduler.reviewCard(before, rating, reviewDateTime: now).card);
 
   if (rating == fsrs.Rating.again && before.state == fsrs.State.review) card['lapses'] = ((card['lapses'] as int?) ?? 0) + 1;

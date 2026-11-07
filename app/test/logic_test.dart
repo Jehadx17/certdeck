@@ -305,4 +305,22 @@ void main() {
     }
     expect(cameBack, {'wrong', 'right-unsure', 'right-guess'});
   });
+
+  test('right + Sure in new cards only skips the learning step: straight to review, not today', () {
+    final s = fsrs.Scheduler(desiredRetention: .9, enableFuzzing: false);
+    final now = DateTime.now().toUtc();
+    final fresh = fsrs.Card(cardId: 0, due: now);
+    final normal = s.reviewCard(fresh, fsrs.Rating.good, reviewDateTime: now).card;
+    expect(normal.state, fsrs.State.learning); // the 10-min step the button now skips
+    final skipped = withoutSteps(s).reviewCard(fresh, fsrs.Rating.good, reviewDateTime: now).card;
+    expect(skipped.state, fsrs.State.review);
+    expect(skipped.due.difference(now).inHours, greaterThanOrEqualTo(24));
+    // Missed first, then right + Sure when it came back: also leaves learning.
+    final missed = s.reviewCard(fresh, fsrs.Rating.again, reviewDateTime: now).card;
+    final later = now.add(const Duration(minutes: 2));
+    final back = withoutSteps(s).reviewCard(missed, fsrs.Rating.good, reviewDateTime: later).card;
+    expect(back.state, fsrs.State.review);
+    // ignore: avoid_print
+    print('right+Sure: ${skipped.due.difference(now).inHours} h; missed then right+Sure: ${back.due.difference(later).inHours} h');
+  });
 }

@@ -160,6 +160,7 @@ class _StudyScreenState extends State<StudyScreen> {
         scheduler: widget.scheduler,
         studyFirst: studying,
         shownVer: versions.containsKey(card!['id']) ? shownVer : null,
+        skipSteps: widget.newOnly && conf == Conf.sure && a.correct, // right + Sure: no 10-min step, it doesn't come back today
         errorType: (a.written && !a.correct) ? (a.aiGrade ?? const {})['error_type']?.toString() : null);
     session.answered(updated, a.score, conf: conf);
     done++;
