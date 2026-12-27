@@ -7,9 +7,9 @@ WORKDIR /app/backend
 RUN apt-get update && apt-get install -y --no-install-recommends graphviz fonts-dejavu-core fonts-noto-core \
         libreoffice-impress-nogui libreoffice-writer-nogui poppler-utils \
     && rm -rf /var/lib/apt/lists/*
-COPY backend/requirements.txt .
+COPY backend/requirements.txt backend/constraints.txt ./
 # requirements.txt pins the CPU-only torch index (the CUDA build is several GB).
-RUN pip install -r requirements.txt
+RUN pip install -r requirements.txt -c constraints.txt
 COPY docs /app/docs
 COPY backend /app/backend
 RUN useradd -r -u 10001 certdeck && mkdir -p /data/media /data/uploads && chown certdeck /data/media /data/uploads
